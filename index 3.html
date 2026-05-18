@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="description" content="Fast text reader - your Speechify alternative">
+<link rel="manifest" href="manifest.json">
+<title>RAPID — Text Reader</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;700;800&display=swap');
+
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111111;
+    --border: #222222;
+    --accent: #c8f135;
+    --accent-dim: #8aaa20;
+    --text: #e8e8e8;
+    --muted: #555;
+    --highlight-bg: #c8f135;
+    --highlight-text: #0a0a0a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    padding: 24px 32px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 22px;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+  }
+
+  .tagline {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 0;
+    height: calc(100vh - 73px);
+  }
+
+  /* LEFT PANEL */
+  .panel-left {
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 28px;
+    gap: 24px;
+    overflow-y: auto;
+  }
+
+  .section-label {
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  /* DROP ZONE */
+  .drop-zone {
+    border: 1.5px dashed var(--border);
+    border-radius: 8px;
+    padding: 32px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    position: relative;
+  }
+
+  .drop-zone:hover, .drop-zone.drag-over {
+    border-color: var(--accent);
+    background: rgba(200, 241, 53, 0.04);
+  }
+
+  .drop-zone input[type="file"] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+
+  .drop-icon {
+    font-size: 28px;
+    margin-bottom: 10px;
+    display: block;
+  }
+
+  .drop-text {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  .drop-text strong { color: var(--text); }
+
+  /* CONTROLS */
+  .control-group { display: flex; flex-direction: column; gap: 8px; }
+
+  .slider-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .slider-val {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 20px;
+    color: var(--accent);
+    min-width: 48px;
+    text-align: right;
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    flex: 1;
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    outline: none;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    transition: transform 0.1s;
+  }
+
+  input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.3); }
+
+  select {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    padding: 8px 12px;
+    border-radius: 6px;
+    width: 100%;
+    cursor: pointer;
+    outline: none;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23555'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+  }
+
+  select:focus { border-color: var(--accent-dim); }
+
+  /* PLAYBACK BUTTONS */
+  .playback {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .btn {
+    border: none;
+    border-radius: 6px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    padding: 12px;
+    transition: all 0.15s;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: var(--bg);
+    font-weight: 600;
+    grid-column: span 2;
+    font-size: 14px;
+    padding: 14px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .btn-primary:hover { background: #d9ff40; transform: translateY(-1px); }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-primary:disabled { background: var(--border); color: var(--muted); cursor: not-allowed; transform: none; }
+
+  .btn-secondary {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  .btn-secondary:hover { border-color: var(--accent-dim); color: var(--accent); }
+
+  /* PROGRESS */
+  .progress-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .progress-bar-track {
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    transition: width 0.3s;
+    width: 0%;
+  }
+
+  .progress-info {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  /* STATS */
+  .stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .stat-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px;
+  }
+
+  .stat-val {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 22px;
+    color: var(--accent);
+    line-height: 1;
+    margin-bottom: 2px;
+  }
+
+  .stat-label {
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  /* RIGHT PANEL */
+  .panel-right {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* FOCUS WORD */
+  .focus-display {
+    padding: 40px 48px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    min-height: 130px;
+    background: linear-gradient(180deg, #111 0%, var(--bg) 100%);
+  }
+
+  .focus-word {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: clamp(32px, 5vw, 56px);
+    color: var(--accent);
+    letter-spacing: -0.02em;
+    line-height: 1;
+    transition: opacity 0.05s;
+    min-width: 0;
+    word-break: break-word;
+  }
+
+  .focus-context {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.5;
+    max-width: 280px;
+  }
+
+  /* TEXT AREA */
+  .text-panel {
+    flex: 1;
+    overflow-y: auto;
+    padding: 32px 48px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+
+  #text-display {
+    font-size: 16px;
+    line-height: 2;
+    color: #666;
+    max-width: 720px;
+  }
+
+  #text-display .word {
+    cursor: pointer;
+    border-radius: 3px;
+    padding: 1px 2px;
+    transition: background 0.1s;
+  }
+
+  #text-display .word:hover {
+    background: rgba(200, 241, 53, 0.1);
+    color: var(--text);
+  }
+
+  #text-display .word.spoken {
+    color: #444;
+  }
+
+  #text-display .word.current {
+    background: var(--highlight-bg);
+    color: var(--highlight-text);
+    border-radius: 3px;
+    font-weight: 600;
+  }
+
+  #text-display .word.upcoming {
+    color: var(--text);
+  }
+
+  /* Empty state */
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    gap: 16px;
+    color: var(--muted);
+    font-size: 13px;
+    text-align: center;
+    padding: 48px;
+  }
+
+  .empty-icon {
+    font-size: 48px;
+    opacity: 0.3;
+  }
+
+  /* TEXTAREA for paste */
+  .paste-area {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    border-radius: 6px;
+    padding: 10px 12px;
+    width: 100%;
+    resize: none;
+    height: 90px;
+    outline: none;
+    line-height: 1.5;
+  }
+
+  .paste-area:focus { border-color: var(--accent-dim); }
+  .paste-area::placeholder { color: var(--muted); }
+
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--muted);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .divider::before, .divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  @media (max-width: 768px) {
+    main { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+    .panel-left { max-height: 60vh; }
+    .focus-display { padding: 20px 24px; min-height: 90px; }
+    .text-panel { padding: 20px 24px; }
+    header { padding: 16px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">RAPID</div>
+  <div class="tagline">Text-to-speech reader · no paywall</div>
+</header>
+
+<main>
+  <!-- LEFT PANEL -->
+  <div class="panel-left">
+
+    <!-- Upload -->
+    <div>
+      <div class="section-label">Load content</div>
+      <div class="drop-zone" id="drop-zone">
+        <input type="file" id="file-input" accept=".txt,.pdf,.epub,.md,text/*">
+        <span class="drop-icon">📄</span>
+        <div class="drop-text"><strong>Drop a file</strong> or click to browse<br><span style="font-size:10px">TXT · MD · PDF (text) · any plain text</span></div>
+      </div>
+    </div>
+
+    <div class="divider">or paste text</div>
+
+    <textarea class="paste-area" id="paste-area" placeholder="Paste any text here and hit ▶ Play…"></textarea>
+
+    <!-- Speed -->
+    <div class="control-group">
+      <div class="section-label">Speed</div>
+      <div class="slider-row">
+        <input type="range" id="speed-slider" min="0.5" max="4" step="0.1" value="1.5">
+        <div class="slider-val"><span id="speed-val">1.5</span>×</div>
+      </div>
+    </div>
+
+    <!-- Pitch -->
+    <div class="control-group">
+      <div class="section-label">Pitch</div>
+      <div class="slider-row">
+        <input type="range" id="pitch-slider" min="0.5" max="2" step="0.05" value="1">
+        <div class="slider-val" style="font-size:16px"><span id="pitch-val">1.0</span></div>
+      </div>
+    </div>
+
+    <!-- Voice -->
+    <div class="control-group">
+      <div class="section-label">Voice</div>
+      <select id="voice-select"><option>Loading voices…</option></select>
+    </div>
+
+    <!-- Playback -->
+    <div class="playback">
+      <button class="btn btn-primary" id="play-btn" disabled>▶ Play</button>
+      <button class="btn btn-secondary" id="pause-btn" disabled>⏸ Pause</button>
+      <button class="btn btn-secondary" id="restart-btn" disabled>↺ Restart</button>
+    </div>
+
+    <!-- Progress -->
+    <div class="progress-wrap">
+      <div class="section-label">Progress</div>
+      <div class="progress-bar-track">
+        <div class="progress-bar-fill" id="progress-fill"></div>
+      </div>
+      <div class="progress-info">
+        <span id="word-count">0 / 0 words</span>
+        <span id="eta">~0 min left</span>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats">
+      <div class="stat-box">
+        <div class="stat-val" id="stat-wpm">0</div>
+        <div class="stat-label">WPM</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" id="stat-words">0</div>
+        <div class="stat-label">Total words</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="panel-right">
+    <div class="focus-display">
+      <div>
+        <div class="focus-word" id="focus-word">—</div>
+      </div>
+      <div class="focus-context" id="focus-context">Load a file or paste text to get started. Use the speed slider to go way faster than Speechify free tier.</div>
+    </div>
+    <div class="text-panel">
+      <div id="text-display">
+        <div class="empty-state">
+          <div class="empty-icon">📖</div>
+          <div>Your text will appear here with word-by-word highlighting as it's read.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+// ─── State ───────────────────────────────────────────────────────────────────
+let words = [];
+let wordSpans = [];
+let currentIndex = 0;
+let utterance = null;
+let synth = window.speechSynthesis;
+let voices = [];
+let isPlaying = false;
+let isPaused = false;
+let chunkSize = 50; // words per utterance chunk for smooth highlighting
+
+// ─── Elements ────────────────────────────────────────────────────────────────
+const fileInput = document.getElementById('file-input');
+const dropZone = document.getElementById('drop-zone');
+const pasteArea = document.getElementById('paste-area');
+const speedSlider = document.getElementById('speed-slider');
+const pitchSlider = document.getElementById('pitch-slider');
+const speedVal = document.getElementById('speed-val');
+const pitchVal = document.getElementById('pitch-val');
+const voiceSelect = document.getElementById('voice-select');
+const playBtn = document.getElementById('play-btn');
+const pauseBtn = document.getElementById('pause-btn');
+const restartBtn = document.getElementById('restart-btn');
+const focusWord = document.getElementById('focus-word');
+const focusContext = document.getElementById('focus-context');
+const textDisplay = document.getElementById('text-display');
+const progressFill = document.getElementById('progress-fill');
+const wordCountEl = document.getElementById('word-count');
+const etaEl = document.getElementById('eta');
+const statWpm = document.getElementById('stat-wpm');
+const statWords = document.getElementById('stat-words');
+
+// ─── Voices ──────────────────────────────────────────────────────────────────
+function loadVoices() {
+  voices = synth.getVoices();
+  if (!voices.length) return;
+  voiceSelect.innerHTML = '';
+
+  // prefer English voices, put them first
+  const english = voices.filter(v => v.lang.startsWith('en'));
+  const others = voices.filter(v => !v.lang.startsWith('en'));
+  const sorted = [...english, ...others];
+
+  sorted.forEach((v, i) => {
+    const opt = document.createElement('option');
+    opt.value = voices.indexOf(v);
+    opt.textContent = `${v.name} (${v.lang})`;
+    if (v.default) opt.selected = true;
+    voiceSelect.appendChild(opt);
+  });
+}
+
+loadVoices();
+if (speechSynthesis.onvoiceschanged !== undefined) {
+  speechSynthesis.onvoiceschanged = loadVoices;
+}
+
+// ─── Sliders ─────────────────────────────────────────────────────────────────
+speedSlider.addEventListener('input', () => {
+  speedVal.textContent = parseFloat(speedSlider.value).toFixed(1);
+  updateStats();
+  if (isPlaying) restartFromCurrent();
+});
+
+pitchSlider.addEventListener('input', () => {
+  pitchVal.textContent = parseFloat(pitchSlider.value).toFixed(2);
+  if (isPlaying) restartFromCurrent();
+});
+
+// ─── File handling ────────────────────────────────────────────────────────────
+fileInput.addEventListener('change', e => handleFile(e.target.files[0]));
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('drag-over');
+  handleFile(e.dataTransfer.files[0]);
+});
+
+async function handleFile(file) {
+  if (!file) return;
+  let text = '';
+
+  if (file.type === 'application/pdf') {
+    // Basic PDF text extraction via FileReader + manual parse
+    // Note: for proper PDFs, a library like pdf.js would be needed
+    // We'll try reading as text and strip binary
+    const buf = await file.arrayBuffer();
+    const bytes = new Uint8Array(buf);
+    let raw = '';
+    for (let i = 0; i < bytes.length; i++) {
+      raw += String.fromCharCode(bytes[i]);
+    }
+    // Extract readable text between stream markers
+    const matches = raw.match(/BT[\s\S]*?ET/g) || [];
+    let extracted = matches.map(m => {
+      return m.replace(/BT|ET/g, '').replace(/\(([^)]+)\)\s*Tj/g, '$1 ').replace(/[^\x20-\x7E\s]/g, ' ');
+    }).join(' ');
+    text = extracted.replace(/\s+/g, ' ').trim();
+
+    if (text.length < 100) {
+      alert('PDF text extraction is limited in this basic reader. For best results, copy-paste the text directly or use a .txt file.');
+      return;
+    }
+  } else {
+    text = await file.text();
+  }
+
+  loadText(text.trim());
+}
+
+pasteArea.addEventListener('input', () => {
+  const t = pasteArea.value.trim();
+  if (t.length > 20) {
+    loadText(t);
+  }
+});
+
+// ─── Load text ────────────────────────────────────────────────────────────────
+function loadText(text) {
+  synth.cancel();
+  isPlaying = false;
+  isPaused = false;
+  currentIndex = 0;
+
+  words = text.split(/\s+/).filter(w => w.length > 0);
+  renderText();
+  updateStats();
+  updateProgress();
+
+  playBtn.disabled = false;
+  pauseBtn.disabled = true;
+  restartBtn.disabled = false;
+
+  focusWord.textContent = words[0] || '—';
+  focusContext.textContent = `${words.length.toLocaleString()} words loaded. Press Play to begin.`;
+  statWords.textContent = words.length.toLocaleString();
+}
+
+// ─── Render text with spans ───────────────────────────────────────────────────
+function renderText() {
+  textDisplay.innerHTML = '';
+  wordSpans = [];
+
+  words.forEach((w, i) => {
+    const span = document.createElement('span');
+    span.className = 'word upcoming';
+    span.textContent = w;
+    span.dataset.index = i;
+    span.addEventListener('click', () => jumpTo(i));
+
+    wordSpans[i] = span;
+    textDisplay.appendChild(span);
+    textDisplay.appendChild(document.createTextNode(' '));
+  });
+}
+
+// ─── Highlight word ───────────────────────────────────────────────────────────
+function highlightWord(index) {
+  if (index < 0 || index >= words.length) return;
+
+  // Update previous
+  if (index > 0 && wordSpans[index - 1]) {
+    wordSpans[index - 1].className = 'word spoken';
+  }
+
+  // Highlight current
+  if (wordSpans[index]) {
+    wordSpans[index].className = 'word current';
+    wordSpans[index].scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+
+  // Update focus display
+  focusWord.textContent = words[index];
+
+  // Show surrounding context
+  const start = Math.max(0, index - 3);
+  const end = Math.min(words.length - 1, index + 4);
+  const before = words.slice(start, index).join(' ');
+  const after = words.slice(index + 1, end).join(' ');
+  focusContext.textContent = `${before} ● ${after}`;
+
+  currentIndex = index;
+  updateProgress();
+}
+
+// ─── Playback ─────────────────────────────────────────────────────────────────
+function play() {
+  if (!words.length) return;
+
+  synth.cancel();
+  speakFrom(currentIndex);
+  isPlaying = true;
+  isPaused = false;
+
+  playBtn.disabled = true;
+  pauseBtn.disabled = false;
+}
+
+function speakFrom(startIdx) {
+  if (startIdx >= words.length) {
+    onFinished();
+    return;
+  }
+
+  const end = Math.min(startIdx + chunkSize, words.length);
+  const chunk = words.slice(startIdx, end).join(' ');
+
+  utterance = new SpeechSynthesisUtterance(chunk);
+  utterance.rate = parseFloat(speedSlider.value);
+  utterance.pitch = parseFloat(pitchSlider.value);
+
+  const vi = voiceSelect.value;
+  if (voices[vi]) utterance.voice = voices[vi];
+
+  let wordOffset = startIdx;
+
+  utterance.onboundary = (e) => {
+    if (e.name === 'word') {
+      // Calculate which word we're on based on char index
+      const textBefore = chunk.substring(0, e.charIndex);
+      const wordsBefore = textBefore.trim().split(/\s+/).filter(w => w.length > 0).length;
+      const idx = startIdx + wordsBefore;
+      if (idx < words.length) highlightWord(idx);
+    }
+  };
+
+  utterance.onend = () => {
+    if (!isPaused) {
+      speakFrom(end);
+    }
+  };
+
+  utterance.onerror = (e) => {
+    if (e.error !== 'interrupted') console.error('Speech error:', e);
+  };
+
+  synth.speak(utterance);
+}
+
+function pause() {
+  if (synth.speaking) {
+    isPaused = true;
+    isPlaying = false;
+    synth.pause();
+    playBtn.disabled = false;
+    pauseBtn.disabled = true;
+  }
+}
+
+function resume() {
+  if (isPaused) {
+    isPaused = false;
+    isPlaying = true;
+    synth.resume();
+    playBtn.disabled = true;
+    pauseBtn.disabled = false;
+  } else {
+    play();
+  }
+}
+
+function jumpTo(index) {
+  currentIndex = index;
+  if (isPlaying) {
+    synth.cancel();
+    speakFrom(index);
+  } else {
+    highlightWord(index);
+  }
+}
+
+function restartFromCurrent() {
+  synth.cancel();
+  if (isPlaying) speakFrom(currentIndex);
+}
+
+function onFinished() {
+  isPlaying = false;
+  isPaused = false;
+  playBtn.disabled = false;
+  pauseBtn.disabled = true;
+  focusWord.textContent = '✓';
+  focusContext.textContent = 'Finished! Click any word to jump back, or restart.';
+  currentIndex = 0;
+}
+
+// ─── Buttons ──────────────────────────────────────────────────────────────────
+playBtn.addEventListener('click', () => {
+  if (isPaused) resume();
+  else play();
+});
+
+pauseBtn.addEventListener('click', pause);
+
+restartBtn.addEventListener('click', () => {
+  synth.cancel();
+  currentIndex = 0;
+  isPlaying = false;
+  isPaused = false;
+  renderText();
+  focusWord.textContent = words[0] || '—';
+  focusContext.textContent = 'Restarted. Press Play.';
+  playBtn.disabled = false;
+  pauseBtn.disabled = true;
+  updateProgress();
+});
+
+// ─── Stats & Progress ─────────────────────────────────────────────────────────
+function updateStats() {
+  const wpm = Math.round(150 * parseFloat(speedSlider.value));
+  statWpm.textContent = wpm;
+}
+
+function updateProgress() {
+  if (!words.length) return;
+  const pct = (currentIndex / words.length) * 100;
+  progressFill.style.width = pct + '%';
+
+  wordCountEl.textContent = `${currentIndex.toLocaleString()} / ${words.length.toLocaleString()} words`;
+
+  const wpm = 150 * parseFloat(speedSlider.value);
+  const remaining = (words.length - currentIndex) / wpm;
+  const mins = Math.ceil(remaining);
+  etaEl.textContent = mins <= 1 ? '< 1 min left' : `~${mins} min left`;
+}
+
+// ─── Keyboard shortcuts ───────────────────────────────────────────────────────
+document.addEventListener('keydown', (e) => {
+  if (e.target === pasteArea) return;
+  if (e.code === 'Space') { e.preventDefault(); isPlaying ? pause() : resume(); }
+  if (e.code === 'ArrowUp') { speedSlider.value = Math.min(4, parseFloat(speedSlider.value) + 0.1).toFixed(1); speedSlider.dispatchEvent(new Event('input')); }
+  if (e.code === 'ArrowDown') { speedSlider.value = Math.max(0.5, parseFloat(speedSlider.value) - 0.1).toFixed(1); speedSlider.dispatchEvent(new Event('input')); }
+});
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+updateStats();
+</script>
+
+<!-- PWA Service Worker registration -->
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
